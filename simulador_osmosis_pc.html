@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de ósmosis</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #eef3f8;
+    color: #172235;
+  }
+  .app {
+    width: 100%;
+    max-width: 1050px;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #d6e0ea;
+    border-radius: 14px;
+    padding: 26px 30px;
+  }
+  h1 { margin: 0 0 8px; font-size: 30px; }
+  .intro { margin: 0 0 24px; color: #536276; font-size: 16px; }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+  .panel {
+    border: 1px solid #dbe4ed;
+    border-radius: 12px;
+    padding: 20px;
+    background: #fbfdff;
+  }
+  h2 { margin: 0 0 16px; font-size: 20px; }
+  label { display: block; font-weight: 700; margin-bottom: 12px; }
+  input[type="range"] { width: 100%; cursor: pointer; }
+  .scale { display:flex; justify-content:space-between; color:#65758a; font-size:13px; margin-top:5px; }
+  .presets { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+  button {
+    border: 1px solid #aebdcd;
+    background: #fff;
+    color: #20334b;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background:#eaf2fa; }
+  .reading {
+    margin-top: 18px;
+    padding: 13px 15px;
+    background: #edf4fb;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+  .cell-stage {
+    min-height: 260px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: #f2f8fc;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cell {
+    width: 210px;
+    height: 145px;
+    border-radius: 50%;
+    border: 8px solid #4786b7;
+    background: #b9e2f5;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-weight:700;
+    color:#174767;
+    transition: transform .25s, background .25s;
+    padding: 15px;
+  }
+  .water { position:absolute; font-size:20px; color:#2476a8; font-weight:bold; }
+  .left { left: 13%; top: 22%; }
+  .right { right: 13%; bottom: 22%; }
+  .status {
+    margin-top: 16px;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 12px;
+    border-radius: 8px;
+    background: #edf4fb;
+  }
+  .explain { margin: 12px 0 0; line-height:1.5; color:#405168; }
+  .note { margin-top:22px; padding-top:14px; border-top:1px solid #e1e8ef; font-size:13px; color:#637287; }
+  @media (max-width: 700px) {
+    body { padding: 10px; }
+    .app { padding: 18px; }
+    .layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>¿Cómo afecta la sal a las células de una babosa?</h1>
+  <p class="intro">Simulador sencillo de ósmosis: cambia la cantidad de sal fuera de la célula y observa qué ocurre con el agua.</p>
+
+  <div class="layout">
+    <section class="panel">
+      <h2>1. Cambia la concentración de sal</h2>
+      <label for="salt">Sal fuera de la célula: <span id="saltValue">50</span>%</label>
+      <input id="salt" type="range" min="0" max="100" value="50" step="1">
+      <div class="scale"><span>Poca sal</span><span>Mucha sal</span></div>
+      <div class="presets">
+        <button type="button" data-value="10">Poca sal</button>
+        <button type="button" data-value="50">Equilibrio</button>
+        <button type="button" data-value="90">Mucha sal</button>
+      </div>
+      <div class="reading" id="reading">Concentración equilibrada: no hay un movimiento neto importante de agua.</div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Observa la célula</h2>
+      <div class="cell-stage">
+        <span class="water left" id="waterLeft">H₂O →</span>
+        <div class="cell" id="cell">CÉLULA<br>con agua</div>
+        <span class="water right" id="waterRight">← H₂O</span>
+      </div>
+      <div class="status" id="status">Equilibrio de agua</div>
+      <p class="explain" id="explain">El agua puede entrar y salir, pero no hay un movimiento neto predominante.</p>
+    </section>
+  </div>
+
+  <p class="note">Modelo educativo simplificado. La ósmosis explica el movimiento del agua; no representa todos los procesos del organismo. No uses sal para experimentar con babosas ni otros animales.</p>
+</main>
+
+<script>
+(function () {
+  const slider = document.getElementById('salt');
+  const value = document.getElementById('saltValue');
+  const cell = document.getElementById('cell');
+  const reading = document.getElementById('reading');
+  const status = document.getElementById('status');
+  const explain = document.getElementById('explain');
+  const left = document.getElementById('waterLeft');
+  const right = document.getElementById('waterRight');
+
+  function update() {
+    const n = Number(slider.value);
+    value.textContent = n;
+
+    if (n < 35) {
+      cell.style.transform = 'scale(1.13)';
+      cell.style.background = '#c8ecfa';
+      cell.innerHTML = 'CÉLULA<br>entra más agua';
+      reading.textContent = 'Hay poca sal fuera de la célula. El agua tiende a entrar.';
+      status.textContent = 'El agua tiende a entrar';
+      explain.textContent = 'El exterior tiene menos solutos que el interior. Por ósmosis, el agua se mueve hacia el interior de la célula.';
+      left.textContent = 'H₂O →';
+      right.textContent = 'H₂O →';
+    } else if (n > 65) {
+      cell.style.transform = 'scale(.78)';
+      cell.style.background = '#8fc7e5';
+      cell.innerHTML = 'CÉLULA<br>pierde agua';
+      reading.textContent = 'Hay mucha sal fuera de la célula. El agua tiende a salir.';
+      status.textContent = 'El agua tiende a salir';
+      explain.textContent = 'El exterior tiene más solutos. Por ósmosis, el agua sale de la célula hacia el exterior, por lo que puede deshidratarse.';
+      left.textContent = '← H₂O';
+      right.textContent = '← H₂O';
+    } else {
+      cell.style.transform = 'scale(1)';
+      cell.style.background = '#b9e2f5';
+      cell.innerHTML = 'CÉLULA<br>equilibrio';
+      reading.textContent = 'Concentración equilibrada: no hay un movimiento neto importante de agua.';
+      status.textContent = 'Equilibrio de agua';
+      explain.textContent = 'El agua entra y sale de la célula a un ritmo parecido. No hay un movimiento neto predominante.';
+      left.textContent = 'H₂O ↔';
+      right.textContent = '↔ H₂O';
+    }
+  }
+
+  slider.addEventListener('input', update);
+  document.querySelectorAll('button[data-value]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      slider.value = button.getAttribute('data-value');
+      update();
+    });
+  });
+  update();
+})();
+</script>
+</body>
+</html>
