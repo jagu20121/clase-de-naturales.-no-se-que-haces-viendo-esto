@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de ósmosis: la sal y las babosas</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#18313a;background:#f3f8f7}
+*{box-sizing:border-box}
+body{margin:0;padding:20px}
+main{max-width:900px;margin:auto}
+header{background:#174e50;color:#fff;padding:22px;border-radius:18px}
+h1{font-size:clamp(1.45rem,4vw,2.2rem);margin:0 0 8px}
+header p{margin:0;line-height:1.5;color:#e4f4ef}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin-top:16px}
+.panel{background:#fff;border:1px solid #d8e6e2;border-radius:16px;padding:18px;min-width:0}
+h2{font-size:1.15rem;margin:0 0 12px;color:#174e50}
+p{line-height:1.5}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+button{border:1px solid #8bb7ad;background:#edf7f3;color:#174e50;padding:9px 12px;border-radius:999px;font-weight:700;cursor:pointer}
+button:hover{background:#dcefe8}
+button:focus-visible,input:focus-visible{outline:3px solid #e2a83b;outline-offset:3px}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin:15px 0 7px}
+input[type=range]{width:100%;accent-color:#168276}
+.small{font-size:.9rem;color:#536b70}
+.meter{height:13px;background:#e8efed;border-radius:20px;overflow:hidden;margin:8px 0 12px}
+.meter span{display:block;height:100%;width:100%;background:#45a99a;transition:width .25s}
+.visual{display:flex;align-items:center;justify-content:center;min-height:230px;background:#f0f8f5;border-radius:12px;overflow:hidden}
+.cell{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d4f4d9,#6bc6a0 72%);border:7px solid #318f79;display:grid;place-items:center;transition:transform .3s}
+.cell span{font-size:2.4rem}
+.status{font-weight:800;font-size:1.05rem;margin:12px 0 4px}
+.note{background:#fff7df;border-left:4px solid #e2a83b;padding:11px 13px;border-radius:8px;margin-top:14px;font-size:.9rem;line-height:1.45}
+footer{color:#52686b;font-size:.82rem;text-align:center;margin:16px 0 4px}
+@media(max-width:650px){body{padding:12px}.layout{grid-template-columns:1fr}.visual{min-height:200px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>¿Qué le hace la sal a las células de una babosa?</h1>
+<p>Explora la ósmosis: cambia la concentración de sal fuera de una célula y observa hacia dónde se mueve el agua.</p>
+</header>
+<div class="layout">
+<section class="panel">
+<h2>1. Cambia la concentración exterior</h2>
+<p class="small">Elige un escenario o mueve el control. La concentración interior se mantiene fija para comparar.</p>
+<div class="presets">
+<button type="button" data-value="10">Poca sal</button>
+<button type="button" data-value="35">Equilibrio</button>
+<button type="button" data-value="80">Mucha sal</button>
+</div>
+<label for="salt">Sal fuera de la célula <output id="saltOut">35%</output></label>
+<input id="salt" type="range" min="0" max="100" value="35">
+<label>Solutos dentro de la célula <span>35% (referencia)</span></label>
+<div class="meter"><span style="width:35%"></span></div>
+<div class="note">Modelo didáctico simplificado: compara concentraciones. No representa todas las sustancias ni todos los mecanismos de una babosa real.</div>
+</section>
+<section class="panel">
+<h2>2. Observa la célula</h2>
+<div class="visual" role="img" aria-label="Representación ilustrativa de una célula cuyo tamaño cambia según la pérdida o entrada de agua">
+<div class="cell" id="cell"><span>💧</span></div>
+</div>
+<div class="status" id="status" aria-live="polite">Concentraciones parecidas</div>
+<p id="explain">El movimiento neto de agua es pequeño: no hay una diferencia grande de concentración.</p>
+<label>Hidratación relativa <output id="hydrationOut">100%</output></label>
+<div class="meter"><span id="hydrationBar"></span></div>
+</section>
+</div>
+<section class="panel" style="margin-top:16px">
+<h2>¿Qué está pasando?</h2>
+<p id="detail">La ósmosis es el movimiento del agua a través de una membrana semipermeable. El agua tiende a desplazarse hacia el lado con mayor concentración de solutos.</p>
+<p class="small"><strong>Idea clave:</strong> si hay mucha más sal fuera de la célula, el agua sale de ella. La célula pierde agua y puede dejar de funcionar correctamente.</p>
+</section>
+<footer>Simulación educativa. No uses sal para experimentar con babosas ni otros animales.</footer>
+</main>
+<script>
+(function(){
+const slider=document.getElementById('salt');
+const saltOut=document.getElementById('saltOut');
+const cell=document.getElementById('cell');
+const status=document.getElementById('status');
+const explain=document.getElementById('explain');
+const detail=document.getElementById('detail');
+const hydrationOut=document.getElementById('hydrationOut');
+const hydrationBar=document.getElementById('hydrationBar');
+function update(){
+ const outside=Number(slider.value), inside=35, diff=outside-inside;
+ saltOut.value=outside+'%'; saltOut.textContent=outside+'%';
+ // Conceptual scale only: 100% at equal concentration; lower values with a stronger outward gradient.
+ const hydration=Math.max(48,Math.min(112,100-diff*0.62));
+ const scale=0.78+(hydration/100)*0.22;
+ cell.style.transform='scale('+scale.toFixed(2)+')';
+ hydrationOut.value=Math.round(hydration)+'%'; hydrationOut.textContent=Math.round(hydration)+'%';
+ hydrationBar.style.width=Math.min(100,hydration)+'%';
+ if(diff>12){
+  status.textContent='El agua tiende a salir de la célula';
+  explain.textContent='Hay más solutos fuera que dentro. Por ósmosis, el agua se desplaza hacia el exterior y la célula pierde hidratación.';
+  detail.textContent='El exterior es hipertónico respecto al interior. En una babosa, la sal sobre su superficie puede crear un entorno muy concentrado que favorece la salida de agua de sus células.';
+ }else if(diff< -12){
+  status.textContent='El agua tiende a entrar en la célula';
+  explain.textContent='Hay menos solutos fuera que dentro. El agua se desplaza hacia el interior de la célula.';
+  detail.textContent='El exterior es hipotónico respecto al interior. El agua tiende a entrar en la célula a través de la membrana semipermeable.';
+ }else{
+  status.textContent='Concentraciones parecidas';
+  explain.textContent='La diferencia de concentración es pequeña, así que el movimiento neto de agua es reducido.';
+  detail.textContent='Las concentraciones son parecidas. El agua sigue moviéndose en ambas direcciones, pero el movimiento neto es pequeño.';
+ }
+}
+slider.addEventListener('input',update);
+document.querySelectorAll('button[data-value]').forEach(b=>b.addEventListener('click',()=>{slider.value=b.dataset.value;update()}));
+update();
+})();
+</script>
+</body>
+</html>
